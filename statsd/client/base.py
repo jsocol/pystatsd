@@ -44,7 +44,7 @@ class StatsClientBase:
         """Set a gauge value."""
         if value < 0 and not delta:
             if rate < 1:
-                if random.random() > rate:
+                if random.random() >= rate:
                     return
             with self.pipeline() as pipe:
                 pipe._send_stat(stat, '0|g', 1)
@@ -62,7 +62,7 @@ class StatsClientBase:
 
     def _prepare(self, stat, value, rate):
         if rate < 1:
-            if random.random() > rate:
+            if random.random() >= rate:
                 return
             value = '{}|@{}'.format(value, rate)
 
