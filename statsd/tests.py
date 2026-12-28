@@ -1064,3 +1064,12 @@ def test_unix_socket_timeout(mock_socket):
     cl = UnixSocketStatsClient(UNIX_SOCKET, timeout=test_timeout)
     cl.incr('foo')
     cl._sock.settimeout.assert_called_once_with(test_timeout)
+
+
+@mock.patch.object(random, 'random', lambda: 0.0)
+def test_zero_sample_rate_never_sends():
+    """A zero sample rate never emits a stat, even at random value zero."""
+    sc = _udp_client()
+    sc.incr('foo', rate=0)
+    sc.gauge('bar', -5, rate=0)
+    assert not sc._sock.sendto.called
