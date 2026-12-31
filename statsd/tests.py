@@ -676,6 +676,32 @@ def test_coroutine_timer_decorator():
     event_loop.close()
 
 
+@mock.patch('statsd.client.timer.time_now')
+def test_timer_decorator_async_callable(clock):
+    cl = _udp_client()
+    cl.timing = mock.Mock()
+
+    class Handler:
+        async def __call__(self, value):
+            await asyncio.sleep(0)
+            clock.return_value += 0.125
+            if value is None:
+                raise ValueError()
+            return value
+
+    clock.return_value = 0
+    handler = Handler()
+    timed = cl.timer('work', rate=0.5)(handler)
+    eq_(asyncio.run(timed(42)), 42)
+    cl.timing.assert_called_once_with('work', 125.0, 0.5)
+
+    cl.timing.reset_mock()
+    timed = cl.timer('work')(functools.partial(handler, None))
+    with assert_raises(ValueError):
+        asyncio.run(timed())
+    cl.timing.assert_called_once_with('work', 125.0, 1)
+
+
 def test_timer_decorator_exceptions_udp():
     cl = _udp_client()
     _test_timer_decorator_exceptions(cl, 'udp')
