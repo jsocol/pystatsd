@@ -3,11 +3,15 @@ from inspect import iscoroutinefunction
 from time import perf_counter as time_now
 
 
-def safe_wraps(wrapper, *args, **kwargs):
-    """Safely wraps partial functions."""
+def _unwrap_partial(wrapper):
     while isinstance(wrapper, functools.partial):
         wrapper = wrapper.func
-    return functools.wraps(wrapper, *args, **kwargs)
+    return wrapper
+
+
+def safe_wraps(wrapper, *args, **kwargs):
+    """Safely wraps partial functions."""
+    return functools.wraps(_unwrap_partial(wrapper), *args, **kwargs)
 
 
 class Timer:
@@ -23,7 +27,9 @@ class Timer:
 
     def __call__(self, f):
         """Thread-safe timing function decorator."""
-        if iscoroutinefunction(f):
+        target = _unwrap_partial(f)
+        if (iscoroutinefunction(target) or
+                iscoroutinefunction(type(target).__call__)):
             @safe_wraps(f)
             async def _async_wrapped(*args, **kwargs):
                 start_time = time_now()
